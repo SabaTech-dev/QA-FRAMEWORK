@@ -372,3 +372,53 @@ alembic upgrade head
 
 *Deployment guide by Alfred (CEO Agent)*
 *Date: 2026-03-10 07:50 UTC*
+
+---
+
+## 🎨 Deploy Frontend Estático (post F-7) — nginx:stable-alpine sirviendo dist/
+
+> **Contexto:** desde F-7 (commit `bde3b5c`) el contenedor frontend es `nginx:stable-alpine` sirviendo `dist/` estático. El build YA NO ocurre dentro del recreate: es **PREVIO** al recreate. Doc-only, card aaced434.
+
+### 1. Build previo al recreate (orden correcto)
+
+El build del bundle es un paso ANTES de recrear el contenedor. Dos caminos válidos:
+
+**Opción A — build local (host):**
+```bash
+cd dashboard/frontend
+npm ci && npm run build
+```
+
+**Opción B — build dentro del contenedor dev levantado (chicken-and-egg de bde3b5c):**
+si la imagen dev ya está levantada y el host no tiene node/toolchain:
+```bash
+docker exec -u root -e VITE_API_URL=/api/v1 qa-framework-frontend npm run build
+```
+⚠️ Chicken-and-egg: para obtener `dist/` la PRIMERA vez puede ser necesario levantar el contenedor dev (imagen cacheada) y hacer el build DENTRO, antes de recrear con nginx. Sin `dist/` previo, el contenedor nginx no tiene nada que servir.
+
+### 2. Override OBLIGATORIO `VITE_API_URL=/api/v1`
+
+**NUNCA hagas un `vite build` sin `VITE_API_URL=/api/v1` explícito.**
+
+Motivo: el env del compose viejo (`VITE_API_URL=localhost:8000`) **pisa** `.env.production` durante `vite build`. Sin el override, el bundle queda apuntando a `localhost:8000` y rompe en producción (el browser del usuario no alcanza ese host). `/api/v1` es la ruta relativa servida por el reverse-proxy.
+
+### 3. Rollback < 1 min
+
+El rollback del frontend es revertir el compose y recrear con la imagen dev cacheada:
+```bash
+git checkout <compose-file>          # restaurar compose anterior
+docker compose up -d frontend        # recreate con imagen dev cacheada (sin rebuild)
+```
+La imagen dev está en cache local → el rollback no requiere build y tarda < 1 minuto.
+
+### 4. Invalidación de cache (sin purgar Cloudflare)
+
+Estrategia cache-friendly:
+- **`index.html`: servido con `Cache-Control: no-cache`** — siempre revalidado.
+- **Assets: nombres hash-eados (`assets/*.[hash].js`) con `Cache-Control: immutable`**.
+
+Consecuencia: **deploy = rebuild de `dist/` + recreate del contenedor**, SIN purgar Cloudflare. Los assets con hash nuevo son URLs nuevas (cache miss natural); el HTML no-cache apunta a los hashes nuevos inmediatamente. Solo en caso de emergency-roll-forward del mismo hash se consideraría purga puntual.
+
+---
+
+*Sección añadida 2026-12-04 — card aaced434 (doc-only, rama chore/backend-lockfile).*
