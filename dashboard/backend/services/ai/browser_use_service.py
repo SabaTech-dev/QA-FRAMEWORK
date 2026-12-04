@@ -216,7 +216,10 @@ class BrowserUseService:
             "task_id": task.task_id,
             "status": task.status.value,
             "success": task.status == TaskStatus.COMPLETED,
-            "steps": task.result.get("steps", []) if task.result else [],
+            # card d77bc90f item (b): browser-use 0.13 model_dump() emits
+            # {"history": [...]} — the legacy "steps" key never exists, so this
+            # always returned []. Prefer history, keep steps as fallback.
+            "steps": (task.result.get("history") or task.result.get("steps", [])) if task.result else [],
             "screenshots": task.screenshots or [],
             "video": task.video_path,
             "duration_seconds": float(task.duration_seconds) if task.duration_seconds else None,

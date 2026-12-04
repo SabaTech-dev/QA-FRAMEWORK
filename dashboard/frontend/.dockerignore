@@ -1,0 +1,12 @@
+# card d77bc90f F-06: el frontend no tenia .dockerignore (backend si).
+node_modules
+dist
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+coverage
+.eslintcache
+README.md
