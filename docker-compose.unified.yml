@@ -55,6 +55,12 @@ services:
       - /app/node_modules
     networks:
       - qa-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3000/ >/dev/null 2>&1 || curl -sf http://localhost:3000/ >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
 
   # PostgreSQL Database
