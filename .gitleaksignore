@@ -1,0 +1,109 @@
+# .gitleaksignore — QA-FRAMEWORK (card 32dc9b03, pick Joker 13-nov)
+#
+# Fingerprints FP del baseline 13-nov con PATH ESTABLE (formato archivo:regla:línea).
+# La capa PRIMARIA de exclusión es .gitleaksignore NO — es .gitleaks.toml
+# (paths site//.venv + regex ${VAULT:*}/PLACEHOLDER-REDACTED), que sobrevive a
+# movimientos de línea. Los fingerprints de docs del 13-nov quedaron obsoletos
+# por la sanitización ${VAULT:*} (card d870cafa) — el toml los cubre.
+#
+# Referencia gitleaks: https://github.com/gitleaks#gitleaksignore
+.venv/lib/python3.12/site-packages/ecdsa/test_ecdh.py:secret-key:326
+
+# .gitleaksignore — QA-FRAMEWORK
+# FP/fixture de tests (triaje gitleaks 597, card dfb090bf, 05-dic): valores sintéticos
+# de tests (cors-test-*, test-secret-*, my-secret-api-key-12345). Expiry: revisión
+# trimestral en el mantenimiento mensual de higiene. NO aplicar a findings de prod.
+b81dbab4ecb3b8b4f565d504abf28233bca6248d:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:140
+b81dbab4ecb3b8b4f565d504abf28233bca6248d:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:165
+873dca90497289f9672519e3ac013472bb396f27:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:140
+873dca90497289f9672519e3ac013472bb396f27:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:165
+fcbc0149fc486a6ab39ecc9ff97ad1acfae16271:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:140
+fcbc0149fc486a6ab39ecc9ff97ad1acfae16271:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:165
+c5027a9e8d175053436c049e1cea996bcc7dd5ea:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:140
+c5027a9e8d175053436c049e1cea996bcc7dd5ea:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:165
+27bb64d3bedcab92596906a88ceb3578f4582494:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:38
+27bb64d3bedcab92596906a88ceb3578f4582494:dashboard/backend/tests/unit/test_cors_hardening.py:generic-api-key:66
+f421c77174b0fb033f040a64b3324ce5f279058a:dashboard/backend/tests/unit/test_config_hardening.py:generic-api-key:279
+4d8940f622424d5df62ba3f353ecc85670cb4029:dashboard/backend/tests/unit/test_config_hardening.py:generic-api-key:118
+4d8940f622424d5df62ba3f353ecc85670cb4029:dashboard/backend/tests/unit/test_config_hardening.py:generic-api-key:179
+57a77a1cf80d6024cfd24cf1dc171b352e6d72bd:dashboard/backend/tests/unit/test_config_hardening.py:generic-api-key:245
+a7b1ceabc1e735ae0155272eae75fa85e9171aa8:dashboard/backend/tests/unit/test_config_hardening.py:generic-api-key:87
+a7b1ceabc1e735ae0155272eae75fa85e9171aa8:dashboard/backend/tests/unit/test_config_hardening.py:generic-api-key:112
+6961178d3adffc7f3cf65c7f4fe2144c0d867073:dashboard/backend/tests/unit/test_docs_disabled_in_production.py:generic-api-key:20
+b76765d942812dbf5d95dfe58127ad9bf114b36e:dashboard/backend/tests/unit/test_docs_disabled_in_production.py:generic-api-key:20
+d7f2af6d3df460b5a360f06a1c8ca4823e092417:dashboard/backend/tests/unit/test_config_hardening.py:generic-api-key:279
+07eb27b37a44c6ec9553ca4564b5ed9f8ec6eba1:tests/e2e/test_stripe_e2e.py:generic-api-key:103
+c2b45f8cb349971b6caba78159de4db275f7bda4:tests/e2e/test_stripe_e2e.py:generic-api-key:109
+95aa5e5321202764574af821166fe9cb2a151fde:dashboard/backend/tests/services/test_cache_service.py:generic-api-key:188
+95aa5e5321202764574af821166fe9cb2a151fde:dashboard/backend/tests/services/test_cache_service.py:generic-api-key:204
+d65f80e8060a89a084bc75555003b8f2c0483609:dashboard/backend/tests/services/test_api_key_service.py:generic-api-key:35
+ad75932c7d074f8f876801aaaeb77d506c863710:tests/integration/WEBHOOK_TESTS_SUMMARY.md:generic-api-key:147
+
+# --- triaje no-test 05-dic (card dfb090bf): FP de regla en main.py (config openapi),
+# --- history .env.production PRE-rotación jul-2026 (fichero untracked hoy), ejemplos
+# --- de tokens muertos en docs/. NO reutilizar para valores vivos.
+6961178d3adffc7f3cf65c7f4fe2144c0d867073:dashboard/backend/main.py:generic-api-key:35
+b76765d942812dbf5d95dfe58127ad9bf114b36e:dashboard/backend/main.py:generic-api-key:35
+09a524a39ea02f10f8d2e807dc34fb48d9acb0e8:dashboard/backend/.env.production:generic-api-key:33
+09a524a39ea02f10f8d2e807dc34fb48d9acb0e8:dashboard/backend/.env.production:generic-api-key:42
+09a524a39ea02f10f8d2e807dc34fb48d9acb0e8:dashboard/backend/.env.production:generic-api-key:43
+1ca957a1c75124465eb0c923178ac82c2c3268d9:dashboard/backend/main.py:generic-api-key:33
+26e7bb3168097c531512dc26d29a206029e19f58:docs/reference/api.md:generic-api-key:66
+26e7bb3168097c531512dc26d29a206029e19f58:docs/reference/api.md:generic-api-key:111
+26e7bb3168097c531512dc26d29a206029e19f58:docs/reference/api.md:generic-api-key:118
+26e7bb3168097c531512dc26d29a206029e19f58:docs/reference/api.md:generic-api-key:177
+4ff72faf76eb9b54e78d39fc411094c1de9af716:archive/QUICK_START.md:curl-auth-header:238
+4ff72faf76eb9b54e78d39fc411094c1de9af716:archive/QUICK_START.md:curl-auth-header:250
+4ff72faf76eb9b54e78d39fc411094c1de9af716:archive/QUICK_START.md:curl-auth-header:270
+4ff72faf76eb9b54e78d39fc411094c1de9af716:archive/QUICK_START.md:curl-auth-header:274
+4ff72faf76eb9b54e78d39fc411094c1de9af716:archive/QUICK_START.md:curl-auth-header:278
+fdac374b9b7e84e0060d8f142c2a57146cd39b6f:docs/plans/2026-03-25-browser-use-integration-plan.md:curl-auth-header:800
+fdac374b9b7e84e0060d8f142c2a57146cd39b6f:docs/plans/2026-03-25-browser-use-integration-plan.md:curl-auth-header:806
+ebd6170bcf90a365ce2e9916635c90dc27f99c14:dashboard/docs/public/GETTING_STARTED.md:curl-auth-header:106
+ebd6170bcf90a365ce2e9916635c90dc27f99c14:dashboard/docs/public/GETTING_STARTED.md:curl-auth-header:115
+1bdeccde02cd4f792e251718e5bdbfab39ce81f8:QUICK_START.md:curl-auth-header:238
+1bdeccde02cd4f792e251718e5bdbfab39ce81f8:QUICK_START.md:curl-auth-header:250
+1bdeccde02cd4f792e251718e5bdbfab39ce81f8:QUICK_START.md:curl-auth-header:270
+1bdeccde02cd4f792e251718e5bdbfab39ce81f8:QUICK_START.md:curl-auth-header:274
+1bdeccde02cd4f792e251718e5bdbfab39ce81f8:QUICK_START.md:curl-auth-header:278
+ebd6170bcf90a365ce2e9916635c90dc27f99c14:dashboard/docs/public/API_REFERENCE.md:generic-api-key:22
+ebd6170bcf90a365ce2e9916635c90dc27f99c14:dashboard/docs/public/API_REFERENCE.md:generic-api-key:23
+ebd6170bcf90a365ce2e9916635c90dc27f99c14:dashboard/docs/public/API_REFERENCE.md:curl-auth-header:31
+ebd6170bcf90a365ce2e9916635c90dc27f99c14:dashboard/docs/public/README_PUBLIC.md:curl-auth-header:119
+ebd6170bcf90a365ce2e9916635c90dc27f99c14:dashboard/docs/public/README_PUBLIC.md:curl-auth-header:128
+ebd6170bcf90a365ce2e9916635c90dc27f99c14:dashboard/docs/public/README_PUBLIC.md:curl-auth-header:138
+95219b3d1ffadad1341d1682dbaa04909bdf6b96:docs/API_REFERENCE.md:generic-api-key:163
+907952e2c8939a317b363f54878b5afca92a3362:scripts/auto_setup.sh:curl-auth-user:147
+3010b48a83ab0e3ace2333ec1adac5c431dfd38a:scripts/auto_setup_after_config.sh:curl-auth-user:337
+3010b48a83ab0e3ace2333ec1adac5c431dfd38a:scripts/auto_setup_after_config.sh:curl-auth-user:510
+a51fb4beec97911a3fa9eab017d461f5d2232ff4:dashboard/backend/config.py:stripe-access-token:27
+ab56bd5da6fac3749911313e549bb21e8d5249c0:docs/API_REFERENCE.md:generic-api-key:25
+ab56bd5da6fac3749911313e549bb21e8d5249c0:docs/API_REFERENCE.md:generic-api-key:26
+ab56bd5da6fac3749911313e549bb21e8d5249c0:docs/API_REFERENCE.md:generic-api-key:70
+ab56bd5da6fac3749911313e549bb21e8d5249c0:docs/API_REFERENCE.md:generic-api-key:77
+ab56bd5da6fac3749911313e549bb21e8d5249c0:docs/API_REFERENCE.md:generic-api-key:78
+8815feeda4e0a24faf02f0388969b008a440506c:docs/getting-started.md:curl-auth-header:149
+8815feeda4e0a24faf02f0388969b008a440506c:docs/getting-started.md:curl-auth-header:168
+8815feeda4e0a24faf02f0388969b008a440506c:docs/getting-started.md:curl-auth-header:188
+3eab4895ac5df3537e1b6bba5183f686375ab4f1:docs/AUTH.md:generic-api-key:181
+3eab4895ac5df3537e1b6bba5183f686375ab4f1:docs/AUTH.md:generic-api-key:226
+3eab4895ac5df3537e1b6bba5183f686375ab4f1:docs/AUTH.md:generic-api-key:237
+3eab4895ac5df3537e1b6bba5183f686375ab4f1:docs/AUTH.md:curl-auth-header:205
+3eab4895ac5df3537e1b6bba5183f686375ab4f1:docs/AUTH.md:curl-auth-header:236
+8815feeda4e0a24faf02f0388969b008a440506c:docs/api.md:generic-api-key:57
+8815feeda4e0a24faf02f0388969b008a440506c:docs/api.md:generic-api-key:74
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-guide.md:generic-api-key:109
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-guide.md:curl-auth-header:771
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/backend/api/v1/routes.py:generic-api-key:146
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:160
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:275
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:279
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:411
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:536
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:693
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:697
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:1008
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:1448
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:1452
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:1456
+4086549061d87dd27e9ad39c43d1146278657e0b:dashboard/docs/api-examples.md:curl-auth-header:1460
