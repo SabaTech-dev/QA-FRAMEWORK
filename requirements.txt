@@ -1,7 +1,7 @@
 # QA-FRAMEWORK - Dependencies
 
 # Core Testing Framework
-pytest==9.0.3
+pytest==9.2.0
 pytest-asyncio==1.4.0
 pytest-xdist==3.8.0
 pytest-cov==7.1.0
@@ -13,7 +13,7 @@ httpx==0.28.1
 requests==2.34.2  # aligned with pyproject.toml; locust>=2.31 requires requests>=2.32.2
 
 # UI Testing
-playwright==1.64.1
+playwright==1.65.3
 selenium==4.16.0
 
 # Data Generation
@@ -31,8 +31,8 @@ pydantic-extra-types==2.11.1
 allure-python-commons==2.16.2
 
 # Performance Testing
-locust==2.47.0
-pytest-benchmark==5.3.0
+locust==2.48.0
+pytest-benchmark==5.3.1
 
 # Security Testing
 bandit==1.9.4
@@ -58,7 +58,7 @@ redis==5.0.1  # Redis client
 psutil==5.9.8  # System monitoring
 
 # Database ORM & Migration
-sqlalchemy==2.1.6  # ORM for database operations
+sqlalchemy==2.1.9  # ORM for database operations
 alembic==1.20.1  # Database migrations
 
 # async HTTP
