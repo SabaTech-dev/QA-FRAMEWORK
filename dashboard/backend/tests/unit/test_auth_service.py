@@ -6,12 +6,12 @@ Tests authentication, JWT generation, and user management.
 
 import pytest
 
-pytest.importorskip("jose")
+pytest.importorskip("jwt")
 pytest.importorskip("bcrypt")
 pytest.importorskip("asyncpg")
 from unittest.mock import Mock, AsyncMock, patch
 from datetime import datetime, timedelta
-from jose import jwt
+import jwt
 
 from config import settings
 from services.auth_service import (

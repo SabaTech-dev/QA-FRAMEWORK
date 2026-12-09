@@ -21,9 +21,9 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 from fastapi import HTTPException
-from jose import jwt
+import jwt
 
-pytest.importorskip("jose")
+pytest.importorskip("jwt")
 
 from models import User
 from services.auth_service import (
@@ -65,7 +65,9 @@ def make_credentials(token: str) -> Mock:
 
 
 def decode(token: str) -> dict:
-    return jwt.decode(token, settings.secret_key.get_secret_value(), algorithms=[settings.algorithm])
+    return jwt.decode(
+        token, settings.secret_key.get_secret_value(), algorithms=[settings.algorithm]
+    )
 
 
 class TestTokenTypeGuard:
@@ -100,7 +102,9 @@ class TestTokenTypeGuard:
         token = create_access_token({"sub": "testuser"})
         payload = decode(token)
         payload["type"] = "password-reset"
-        forged = jwt.encode(payload, settings.secret_key.get_secret_value(), algorithm=settings.algorithm)
+        forged = jwt.encode(
+            payload, settings.secret_key.get_secret_value(), algorithm=settings.algorithm
+        )
         with pytest.raises(HTTPException) as exc_info:
             await get_current_user(make_credentials(forged), make_db(make_user()))
         assert exc_info.value.status_code == 401

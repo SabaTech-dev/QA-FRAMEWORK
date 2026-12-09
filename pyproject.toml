@@ -34,9 +34,8 @@ asyncpg = "0.32.0"
 aiomysql = "0.3.2"
 aiosqlite = "0.22.1"
 fastapi = "0.143.2"
-python-jose = {version = ">=3.4.0,<4", extras = ["cryptography"]}
 bcrypt = "5.0.0"
-pyjwt = ">=2.8.0,<3"
+pyjwt = ">=2.9.0,<3"  # replaces python-jose (CVE-2026-85394, no upstream fix)
 python-multipart = ">=0.0.27"
 redis = "8.1.0"
 psutil = "7.2.2"

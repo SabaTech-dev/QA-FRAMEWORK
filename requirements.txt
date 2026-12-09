@@ -27,6 +27,9 @@ pyyaml==6.0.3
 python-dotenv==1.2.4
 pydantic-extra-types==2.11.1
 
+# Authentication
+PyJWT>=2.9  # replaces python-jose (CVE-2026-85394, no upstream fix)
+
 # Reporting (allure-pytest already listed above)
 allure-python-commons==2.16.2
 
