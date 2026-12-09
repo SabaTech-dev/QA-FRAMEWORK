@@ -34,13 +34,14 @@ CVE-2026-104849 # ídem tinypool 0.7.0. devops triage + Alfred GO 2026-10-09 (ca
 # pillow 12.3.0 es transitiva de browser-use==0.13.* (clava pillow==12.3.0 EXACTO en requires_dist;
 # pillow 13.0.0 única versión no vulnerable → ResolutionImpossible). Fix real: port de
 # BrowserUseService a playwright/patchright (card c478c23a) — RETIRAR estos waivers es AC de esa card.
-# exp: 2026-12-11
+# RENOVACIÓN 2026-12-09 (+12d, Alfred card 0c8cdeea — pick 🅰️ dueño poll msg 46111 16:49): fix pillow 13.0.0 sigue ResolutionImpossible por pin browser-use==0.13.* (bump real: browser-use ≥0.14, card 942853b3 blocked upstream watch #5862). Re-eval semanal.
+# exp: 2026-12-23
 CVE-2026-112393 # pillow 12.3.0 (backend image) — transitiva de browser-use==0.13.* (pin exacto); waiver temporal pendiente port playwright, card c478c23a. Alfred 2026-11-11 (card 26e973ff)
-# exp: 2026-12-11
+# exp: 2026-12-23
 CVE-2026-112398 # ídem pillow 12.3.0. waiver temporal pendiente port playwright, card c478c23a. Alfred 2026-11-11 (card 26e973ff)
-# exp: 2026-12-11
+# exp: 2026-12-23
 CVE-2026-112403 # ídem pillow 12.3.0. waiver temporal pendiente port playwright, card c478c23a. Alfred 2026-11-11 (card 26e973ff)
-# exp: 2026-12-11
+# exp: 2026-12-23
 CVE-2026-112900 # ídem pillow 12.3.0. waiver temporal pendiente port playwright, card c478c23a. Alfred 2026-11-11 (card 26e973ff)
-# exp: 2026-12-11
+# exp: 2026-12-23
 CVE-2026-96639 # ídem pillow 12.3.0. waiver temporal pendiente port playwright, card c478c23a. Alfred 2026-11-11 (card 26e973ff)
