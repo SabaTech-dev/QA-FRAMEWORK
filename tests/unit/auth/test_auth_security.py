@@ -202,9 +202,9 @@ class TestPasswordSecurity:
                 return False
             return True
 
-        assert not is_password_strong(weak_password), (
-            f"Weak password '{weak_password}' should be rejected"
-        )
+        assert not is_password_strong(
+            weak_password
+        ), f"Weak password '{weak_password}' should be rejected"
 
     def test_password_timing_attack_resistance(self, mock_password_hasher):
         """Password verification should have consistent timing."""
@@ -230,9 +230,9 @@ class TestPasswordSecurity:
 
         # Bcrypt should have similar timing regardless of correctness
         # Allow 20% variance
-        assert abs(avg_correct - avg_incorrect) < (avg_correct * 0.2), (
-            "Timing difference could indicate timing attack vulnerability"
-        )
+        assert abs(avg_correct - avg_incorrect) < (
+            avg_correct * 0.2
+        ), "Timing difference could indicate timing attack vulnerability"
 
 
 # ============================================================================
