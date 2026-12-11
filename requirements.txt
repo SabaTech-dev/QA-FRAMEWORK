@@ -1,7 +1,7 @@
 # QA-FRAMEWORK - Dependencies
 
 # Core Testing Framework
-pytest==9.0.3
+pytest==9.2.0
 pytest-asyncio==1.4.0
 pytest-xdist==3.8.0
 pytest-cov==7.1.0
@@ -13,7 +13,7 @@ httpx==0.28.1
 requests==2.34.2  # aligned with pyproject.toml; locust>=2.31 requires requests>=2.32.2
 
 # UI Testing
-playwright==1.64.1
+playwright==1.65.3
 selenium==4.16.0
 
 # Data Generation
@@ -34,8 +34,8 @@ PyJWT>=2.9  # replaces python-jose (CVE-2026-85394, no upstream fix)
 allure-python-commons==2.16.2
 
 # Performance Testing
-locust==2.47.0
-pytest-benchmark==5.3.0
+locust==2.48.0
+pytest-benchmark==5.3.1
 
 # Security Testing
 bandit==1.9.4
@@ -46,7 +46,7 @@ safety>=3.0.0
 # filelock>=4 support.
 # Transitive dep (safety/virtualenv chain) pinned to clear the medium wave
 # CVE-2026-112908..112939 (vulnerable range <= 4.2.0, patched 4.2.1)
-filelock==4.3.0  # CVE-2026-144xxx wave (card dc3e0b5f); safety queda 3.2.3 (mismo tradeoff que 4.2.1)
+filelock==4.3.3  # CVE-2026-144xxx wave (card dc3e0b5f); safety queda 3.2.3 (mismo tradeoff que 4.2.1)
 
 # Code Quality
 black>=26.10.1
@@ -68,7 +68,7 @@ redis==5.0.1  # Redis client
 psutil==5.9.8  # System monitoring
 
 # Database ORM & Migration
-sqlalchemy==2.1.6  # ORM for database operations
+sqlalchemy==2.1.10  # ORM for database operations
 alembic==1.20.1  # Database migrations
 
 # async HTTP
