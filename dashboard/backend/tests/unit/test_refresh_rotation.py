@@ -31,10 +31,10 @@ for _mod in ("redis", "redis.asyncio", "redis.exceptions"):
 
 import redis.asyncio as aioredis
 
-pytest.importorskip("jose")
+pytest.importorskip("jwt")
 
 from fastapi import HTTPException
-from jose import jwt
+import jwt
 from models import User
 from schemas import LoginRequest
 from services.auth_service import (
@@ -106,7 +106,9 @@ def make_db(user: User | None) -> AsyncMock:
 
 
 def decode(token: str) -> dict:
-    return jwt.decode(token, settings.secret_key.get_secret_value(), algorithms=[settings.algorithm])
+    return jwt.decode(
+        token, settings.secret_key.get_secret_value(), algorithms=[settings.algorithm]
+    )
 
 
 def make_broken_store() -> RefreshTokenStore:

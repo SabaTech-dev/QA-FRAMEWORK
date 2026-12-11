@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
-from jose import JWTError, jwt
+import jwt
 
 
 class TokenGenerator(ABC):
@@ -184,7 +184,7 @@ class JWTokenGenerator(TokenGenerator):
         try:
             payload = jwt.decode(token, self._secret_key, algorithms=[self._algorithm])
             return payload
-        except JWTError:
+        except jwt.InvalidTokenError:
             return None
 
     def verify_verification_token(self, token: str, user_id: str) -> bool:

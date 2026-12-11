@@ -23,7 +23,6 @@ import bcrypt
 import jwt
 import pytest
 from fastapi import HTTPException
-from jose import jwt as jose_jwt
 
 # ============================================================================
 # Test Fixtures
@@ -61,14 +60,14 @@ def mock_token_generator():
             to_encode = data.copy()
             expire = datetime.now(UTC) + (expires_delta or timedelta(minutes=30))
             to_encode.update({"exp": expire})
-            return jose_jwt.encode(
+            return jwt.encode(
                 to_encode, TokenGenerator.SECRET_KEY, algorithm=TokenGenerator.ALGORITHM
             )
 
         @staticmethod
         def decode_token(token: str) -> dict:
             try:
-                return jose_jwt.decode(
+                return jwt.decode(
                     token, TokenGenerator.SECRET_KEY, algorithms=[TokenGenerator.ALGORITHM]
                 )
             except jwt.ExpiredSignatureError:
@@ -264,8 +263,8 @@ class TestJWTTokenSecurity:
         )
 
         # Should raise either HTTPException or ExpiredSignatureError
-        # The jose library throws ExpiredSignatureError directly
-        from jose.exceptions import ExpiredSignatureError
+        # PyJWT raises jwt.ExpiredSignatureError directly
+        from jwt.exceptions import ExpiredSignatureError
 
         with pytest.raises((HTTPException, ExpiredSignatureError, jwt.ExpiredSignatureError)):
             mock_token_generator.decode_token(token)
@@ -296,13 +295,13 @@ class TestJWTTokenSecurity:
 
     def test_algorithm_confusion_attack_prevention(self, mock_token_generator):
         """Should reject tokens with algorithm confusion attacks."""
-        # jose library doesn't support 'none' algorithm, which is good!
-        # This test verifies that we don't accidentally enable it
+        # PyJWT can mint 'none'-algorithm tokens, but decode() restricted to
+        # the app's algorithm list must reject them — verify we never enable it.
         payload = {"sub": "user123", "role": "admin"}
 
         # Try to manually create a token with none algorithm (should fail or be rejected)
         try:
-            none_token = jose_jwt.encode(payload, "", algorithm="none")
+            none_token = jwt.encode(payload, "", algorithm="none")
             # If somehow it was created, it should be rejected
             with pytest.raises((HTTPException, jwt.InvalidTokenError, Exception)):
                 mock_token_generator.decode_token(none_token)

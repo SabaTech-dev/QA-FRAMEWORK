@@ -1,26 +1,44 @@
-# QA-FRAMEWORK Backend - Simple Production Dockerfile
-# Version: 4.0 - Fix requirements.txt path
+# QA-FRAMEWORK Backend - Production Dockerfile (multi-stage, Coolify/Railway)
+#
+# Multi-stage build (card a87914c3): the builder compiles wheels for the
+# runtime-only dependency set (requirements-prod.txt); the final image copies
+# the built venv and ships NO dev/test tooling (pytest, pytest-playwright,
+# playwright, locust, allure-pytest stay out).
 
-ARG BUILD_DATE=2026-03-02
+# Build stage: full toolchain for compiling native wheels (asyncpg,
+# psycopg2-binary fallback, cryptography Rust backend).
+FROM python:3.12-slim AS builder
+
+WORKDIR /build
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY dashboard/backend/requirements-prod.txt .
+
+# Install into an isolated venv so the final stage can copy one directory.
+RUN python -m venv /opt/venv && \
+    /opt/venv/bin/pip install --no-cache-dir --upgrade pip && \
+    /opt/venv/bin/pip install --no-cache-dir -r requirements-prod.txt
+
+# Runtime stage: slim base + only the shared libs the wheels need at runtime.
 FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install system dependencies
+# libpq5 = runtime client library (libpq-dev/gcc stay in builder);
+# curl powers the HEALTHCHECK below.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    libpq-dev \
+    libpq5 \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements from backend directory
-COPY dashboard/backend/requirements.txt .
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
-# Install Python dependencies
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
-
-# Copy backend application code
+# Copy backend application code (tests are excluded via .dockerignore)
 COPY dashboard/backend/ .
 
 # Create non-root user

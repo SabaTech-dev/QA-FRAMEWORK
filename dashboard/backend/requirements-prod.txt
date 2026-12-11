@@ -1,0 +1,43 @@
+# Production-only runtime dependencies for the dashboard backend image.
+#
+# Contract (card a87914c3): Dockerfile.prod builds a multi-stage image that
+# ships runtime deps ONLY — test tooling (pytest*, playwright, locust,
+# allure-pytest) stays out of the final image. requirements.txt remains the
+# full development manifest consumed by CI (`pip install -r` + pytest); keep
+# every runtime line of requirements.txt mirrored here and leave test-only
+# lines out. browser-use drives browsers via cdp-use (no playwright needed
+# at runtime).
+#
+# JWT note: PyJWT[crypto] replaces python-jose (CVE-2026-85394, no upstream
+# fix); PyJWT>=2.9 keeps HS256/RS256 signing and verification compatible.
+
+fastapi==0.141.1
+starlette>=0.42
+uvicorn[standard]==0.52.4
+sqlalchemy==2.0.52
+asyncpg==0.31.0
+aiosqlite==0.22.1
+pydantic==2.13.5
+pydantic-settings==2.15.0
+alembic==1.19.1
+PyJWT[crypto]>=2.9  # replaces python-jose (CVE-2026-85394, no upstream fix)
+bcrypt==5.*
+python-multipart>=0.0.32
+aiofiles==24.1.0
+websockets==15.0.1
+redis==5.2.0
+rq==1.16.2
+celery==5.6.3
+flower==2.1.0
+httpx==0.28.1
+psycopg2-binary==2.9.12
+python-dotenv==1.2.2
+structlog==24.4.0
+stripe==15.6.1
+email-validator==2.3.0
+bleach==6.4.0
+prometheus-client==0.26.0
+pyotp==2.9.0
+qrcode[pil]==7.4.2
+aiohttp>=3.14.3
+browser-use==0.13.14

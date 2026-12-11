@@ -15,10 +15,10 @@ from typing import Optional
 from uuid import uuid4
 
 import bcrypt
+import jwt
 from database import get_db_session
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 from models import User
 from schemas import LoginRequest, TokenResponse, UserCreate, UserResponse
 from sqlalchemy import select
@@ -196,7 +196,7 @@ async def get_current_user(
                 token_type=payload.get("type"),
             )
             raise credentials_exception
-    except JWTError as e:
+    except jwt.InvalidTokenError as e:
         logger.warning("JWT validation failed", error=str(e))
         raise credentials_exception
 
@@ -394,7 +394,7 @@ async def refresh_access_token(
             refresh_token=new_refresh,
         )
 
-    except JWTError as e:
+    except jwt.InvalidTokenError as e:
         logger.warning("Refresh token validation failed", error=str(e))
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -429,7 +429,7 @@ async def revoke_refresh_token(
                 settings.secret_key.get_secret_value(),
                 algorithms=[settings.algorithm],
             )
-        except JWTError:
+        except jwt.InvalidTokenError:
             logger.info("Revoke requested for invalid refresh token - ignored")
             return False
 
@@ -520,6 +520,6 @@ async def get_current_user_optional(
         logger.debug("Optional auth - user found", username=username, user_id=user.id)
         return user
 
-    except JWTError:
+    except jwt.InvalidTokenError:
         logger.debug("Optional auth - invalid token, returning None")
         return None

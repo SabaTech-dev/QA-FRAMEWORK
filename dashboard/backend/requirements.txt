@@ -7,7 +7,7 @@ aiosqlite==0.22.1
 pydantic==2.13.5
 pydantic-settings==2.15.0
 alembic==1.19.1
-python-jose[cryptography]>=3.5.0
+PyJWT[crypto]>=2.9  # replaces python-jose (CVE-2026-85394, no upstream fix)
 bcrypt==5.*
 python-multipart>=0.0.32
 aiofiles==24.1.0

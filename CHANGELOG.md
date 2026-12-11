@@ -40,6 +40,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **Dependabot patches P0-P2 (card a87914c3)**:
+  - **python-jose → PyJWT (P0 — CVE-2026-85394, critical, no upstream
+    fix)**: `python-jose` removed from `pyproject.toml` and
+    `dashboard/backend/requirements.txt`; `PyJWT>=2.9` declared instead
+    (`PyJWT[crypto]>=2.9` in the dashboard). All JWT sign/verify call
+    sites migrated (`src/infrastructure/auth/token_generator.py`,
+    `dashboard/backend/services/auth_service.py` and 4 test modules):
+    `jose.JWTError` → `jwt.InvalidTokenError`. Tokens stay standard JWS,
+    so existing signed tokens verify unchanged. `ecdsa` was never
+    explicitly declared (transitive-only of python-jose) and disappears
+    from the dependency tree with jose.
+  - **vitest 0.34.6 → 3.2.6** (CVE-2026-47429, critical) together with
+    matching `@vitest/coverage-v8` 3.2.6.
+  - **vite 5.4.21 → 6.4.4** (CVE-2026-112942 high + 3 medium), and
+    lockfile `overrides` for transitive **tinypool 0.7.0 → 2.1.2**
+    (CVE-2026-104849 critical + CVE-2026-104848) and **undici 7.29.1 →
+    7.30.1** (4 high + 1 medium). `allowScripts` esbuild pin updated to
+    0.25.12 (required by vite 6, npm 12 strict install scripts).
+  - **filelock → 4.2.1** (medium wave CVE-2026-112908..112939): explicit
+    pin added to root `requirements.txt`; pip backtracks `safety` to
+    3.2.3 (last release without a `filelock<4.0` constraint) until
+    safety ships filelock>=4 support.
+  - **Dashboard backend prod image**: `Dockerfile.prod` rebuilt as a
+    multi-stage build with a new `requirements-prod.txt` — the final
+    image ships runtime deps only; pytest/pytest-playwright/playwright/
+    locust/allure-pytest no longer land in production.
+
 - **browser-use 0.13 adaptation for the dashboard backend (card fbe1e86d,
   closes the runtime gap that blocked Dependabot PR #159)**:
   - `dashboard/backend/services/ai/browser_use_service.py` migrates the
