@@ -54,6 +54,8 @@
     "vitest": "^3.2.6"
   },
   "overrides": {
+    "cross-spawn": "7.1.2",
+    "glob": "14.0.6",
     "tinypool": "2.1.2",
     "undici": "7.30.1"
   },
