@@ -14,27 +14,36 @@ from core.logging_config import get_logger
 
 logger = get_logger(__name__)
 
+# Groq serves an OpenAI-compatible API. browser-use 1.0 removed its native
+# ChatGroq wrapper, so the Groq endpoint is used through the library's
+# ChatOpenAI client (plain chat completions for non-OpenAI base URLs).
+GROQ_OPENAI_BASE_URL = "https://api.groq.com/openai/v1"
+
 
 class BrowserUseService:
-    """Service for executing browser-use tasks."""
+    """Service for executing browser-use tasks (browser-use 1.0 API)."""
 
     def __init__(self):
         self.active_tasks: Dict[str, asyncio.Task] = {}
         self._llm = None
 
     def _get_llm(self):
-        """Get LLM instance based on configuration."""
+        """Get LLM instance based on configuration.
+
+        browser-use 1.0 dropped ChatGroq; the Groq OpenAI-compatible endpoint
+        is used through the native ChatOpenAI client instead (no extra deps,
+        same GROQ_API_KEY / BROWSER_USE_MODEL settings as before).
+        """
         if self._llm is None:
             if settings.BROWSER_USE_LLM_PROVIDER == "groq":
-                # browser-use 0.13 ships its own LLM wrappers (BaseChatModel protocol);
-                # langchain models are no longer accepted by Agent.
-                from browser_use import ChatGroq
+                from browser_use import ChatOpenAI
 
-                self._llm = ChatGroq(
+                self._llm = ChatOpenAI(
                     model=settings.BROWSER_USE_MODEL,
                     api_key=(
                         settings.GROQ_API_KEY.get_secret_value() if settings.GROQ_API_KEY else None
                     ),
+                    base_url=GROQ_OPENAI_BASE_URL,
                 )
             else:
                 raise ValueError(f"Unsupported LLM provider: {settings.BROWSER_USE_LLM_PROVIDER}")
@@ -44,24 +53,41 @@ class BrowserUseService:
     def _compose_task(prompt: str, url: str) -> str:
         """Embed the start URL in the task text.
 
-        browser-use 0.13 removed ``run(url)``: with ``directly_open_url=True``
-        (the default) the agent extracts a single URL from the task and opens
-        it as its initial action.
+        1.0 also removed initial_actions/directly_open_url: the start URL
+        still travels inside the task text, exactly as in 0.13.
         """
         return f"{prompt}\n\nStart by navigating to: {url}"
 
-    def _build_agent(self, prompt: str, url: str, options: Optional[Dict[str, Any]] = None):
-        """Construct a browser-use 0.13 Agent (no network, no browser launch).
+    @staticmethod
+    def _build_browser(options: Optional[Dict[str, Any]] = None):
+        """Build the browser that executes the task.
 
-        ``browser_config=`` was removed in 0.13; the headless flag now lives on
-        a ``BrowserProfile`` passed as ``browser_profile=``.
+        Decision (card 942853b3): LOCAL chromium, never the 1.0 default cloud
+        browser. ``Browser()`` without arguments is now a Browser Use Cloud
+        browser: an external SaaS that needs BROWSER_USE_API_KEY, egresses the
+        task content, and cannot reach localhost/private test targets. This
+        service exists to test the user's own apps, so ``Browser('chromium')``
+        keeps the 0.13 behavior: a local Chrome/Chromium driven through
+        browser-harness and raw CDP, no cloud key, no data egress. In a
+        container it is headless by default; ``headless=True`` stays explicit
+        for parity with 0.13.
         """
-        from browser_use import Agent, BrowserProfile
+        from browser_use import Browser
+
+        return Browser("chromium", headless=(options or {}).get("headless", True))
+
+    def _build_agent(self, prompt: str, url: str, options: Optional[Dict[str, Any]] = None):
+        """Construct a browser-use 1.0 Agent (no network, no browser launch).
+
+        ``browser_profile=`` was removed in 1.0; the headless flag and the
+        local-vs-cloud choice live on the ``Browser`` passed as ``browser=``.
+        """
+        from browser_use import Agent
 
         return Agent(
             task=self._compose_task(prompt, url),
             llm=self._get_llm(),
-            browser_profile=BrowserProfile(headless=(options or {}).get("headless", True)),
+            browser=self._build_browser(options),
         )
 
     async def execute_task(
@@ -123,13 +149,14 @@ class BrowserUseService:
             await self._update_task_status(db, task_id, TaskStatus.RUNNING)
 
             options = options or {}
-            # browser-use 0.13: Agent construction uses browser_profile= (browser_config
-            # was removed) and the start URL travels inside the task text.
+            # browser-use 1.0: local chromium via Browser(...); the start URL
+            # travels inside the task text (same as 0.13).
             agent = self._build_agent(prompt, url, options)
 
             start_time = datetime.utcnow()
 
-            # Cap at 100 steps (the 0.1.x default) to bound task cost; 0.13 defaults to 500.
+            # Cap at 100 steps to bound task cost; 1.0 defaults to 100 too, and
+            # each step is one model request (one Python cell or the delivery).
             result = await agent.run(max_steps=options.get("max_steps", 100))
 
             duration = (datetime.utcnow() - start_time).total_seconds()
@@ -150,11 +177,29 @@ class BrowserUseService:
             await self._update_task_result(db, task_id, TaskStatus.FAILED, error_message=str(e))
 
     def _parse_result(self, result: Any) -> Dict:
-        """Parse browser-use result into dict."""
+        """Parse a browser-use result into a dict.
+
+        The 1.0 ``AgentHistoryList`` is not a pydantic model: its surface is
+        ``status`` / ``success`` / ``final_result()`` / ``error`` / ``messages``.
+        """
         if isinstance(result, dict):
             return result
         if hasattr(result, "model_dump"):
             return result.model_dump()
+        if hasattr(result, "status"):
+            final = None
+            final_result = getattr(result, "final_result", None)
+            if callable(final_result):
+                try:
+                    final = final_result()
+                except Exception:
+                    final = None
+            return {
+                "status": getattr(result, "status", None),
+                "success": getattr(result, "success", None),
+                "final_result": final,
+                "error": getattr(result, "error", None),
+            }
         return {"raw_result": str(result)}
 
     async def _update_task_status(self, db: AsyncSession, task_id: str, status: TaskStatus):
