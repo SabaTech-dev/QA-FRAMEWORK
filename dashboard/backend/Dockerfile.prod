@@ -7,7 +7,7 @@
 
 # Build stage: full toolchain for compiling native wheels (asyncpg,
 # psycopg2-binary fallback, cryptography Rust backend).
-FROM python:3.12-slim AS builder
+FROM python:3.13-slim AS builder
 
 WORKDIR /build
 
@@ -24,7 +24,7 @@ RUN python -m venv /opt/venv && \
     /opt/venv/bin/pip install --no-cache-dir -r requirements-prod.txt
 
 # Runtime stage: slim base + only the shared libs the wheels need at runtime.
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
