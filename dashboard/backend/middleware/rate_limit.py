@@ -290,10 +290,17 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if hasattr(request.state, "user") and request.state.user:
             return f"user:{request.state.user.id}"
 
-        # Fall back to IP address
-        forwarded = request.headers.get("X-Forwarded-For")
-        if forwarded:
-            return f"ip:{forwarded.split(',')[0].strip()}"
+        # Fall back to IP address.
+        # S-1 HIGH (REA-1): never trust X-Forwarded-For — its first element is
+        # client-controlled behind cloudflared (the tunnel does not overwrite
+        # it), so spoofing it rotates rate-limit identity and bypasses limits
+        # on /auth/* and /beta/signup. Identity is CF-Connecting-IP, set by
+        # Cloudflare at the tunnel edge; proxy chain assumed:
+        # cloudflared -> nginx -> uvicorn.
+        # Without that header, fall back to the immediate TCP peer.
+        cf_ip = request.headers.get("CF-Connecting-IP")
+        if cf_ip:
+            return f"ip:{cf_ip.strip()}"
 
         client_ip = request.client.host if request.client else "unknown"
         return f"ip:{client_ip}"
