@@ -8,6 +8,11 @@ global:
 
 scrape_configs:
   # Backend API metrics
+  # NOTE (card 0c1d2025): /metrics now requires auth. Configure the same
+  # token as the backend's METRICS_BEARER_TOKEN env var, e.g.:
+  #   authorization:
+  #     type: Bearer
+  #     credentials: "<METRICS_BEARER_TOKEN>"
   - job_name: 'qa-framework-backend'
     static_configs:
       - targets: ['qa-framework-backend.railway.app:80']

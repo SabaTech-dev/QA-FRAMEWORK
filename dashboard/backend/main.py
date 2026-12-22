@@ -1,15 +1,20 @@
 import os
+import secrets as _secrets
+from typing import Optional
 
-from database import init_db
+from database import get_db_session, init_db
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi.responses import Response as FastAPIResponse
 from starlette.datastructures import MutableHeaders
 from integration.qa_framework_client import get_qa_test_suites
 from middleware.apm import APMMiddleware, init_app_info
 from middleware.rate_limit import RateLimitMiddleware
 from middleware.security_headers import SecurityHeadersMiddleware
 from models import User
-from prometheus_client import make_asgi_app
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from services.auth_service import get_current_user, get_qa_visual_principal
 
 from api.v1 import router as api_router
@@ -197,8 +202,45 @@ if os.getenv("ACCURACY_TESTING_ENABLED") == "1":
         )
     )
 
-# Add Prometheus metrics endpoint
-metrics_app = make_asgi_app()
+# Add Prometheus metrics endpoint — auth-gated (card 0c1d2025, REA-1 I-1 HIGH).
+# The old raw ASGI mount (prometheus_client.make_asgi_app) was public: the
+# ingress tunnel exposes the whole backend, so /metrics served internal
+# Prometheus metrics to anyone. A Mount cannot use Depends directly, so the
+# metrics are served by a small FastAPI sub-app whose route declares the auth
+# dependency. Access requires either a valid dashboard JWT (get_current_user)
+# or the long-lived Prometheus scrape bearer token set via METRICS_BEARER_TOKEN.
+# If METRICS_BEARER_TOKEN is unset, only dashboard JWTs authenticate.
+_metrics_scrape_bearer = HTTPBearer(auto_error=False)
+
+
+async def _metrics_auth(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_metrics_scrape_bearer),
+    db: AsyncSession = Depends(get_db_session),
+) -> None:
+    """Authorize /metrics: scrape token or dashboard JWT; 401 otherwise."""
+    expected_token = os.getenv("METRICS_BEARER_TOKEN", "")
+    if expected_token and credentials is not None:
+        if _secrets.compare_digest(credentials.credentials, expected_token):
+            return
+    if credentials is None:
+        # HTTPBearer(auto_error=False) never raises; enforce 401 here.
+        raise HTTPException(
+            status_code=401,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    # Fall back to dashboard JWT validation (raises 401 on failure).
+    await get_current_user(credentials, db)
+
+
+metrics_app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@metrics_app.get("/", dependencies=[Depends(_metrics_auth)], include_in_schema=False)
+async def prometheus_metrics() -> FastAPIResponse:
+    return FastAPIResponse(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
 app.mount("/metrics", metrics_app)
 
 
