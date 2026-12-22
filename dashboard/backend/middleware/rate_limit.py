@@ -42,12 +42,14 @@ class RateLimiter:
         self.redis = redis_client or get_redis_client()
         self.prefix = "ratelimit:"
 
-    async def is_allowed(
-        self,
-        identifier: str,
-        plan: str,
-        endpoint: str
-    ) -> tuple[bool, dict]:
+        # D-1 HIGH (REA-1): fail-closed circuit breaker. Redis failures must not
+        # leave the public surface unlimited (the old "fail open" behavior).
+        self.failure_threshold = 3
+        self.recovery_seconds = 30
+        self._consecutive_failures = 0
+        self._circuit_opened_at: Optional[float] = None
+
+    async def is_allowed(self, identifier: str, plan: str, endpoint: str) -> tuple[bool, dict]:
         """
         Check if request is allowed
 
@@ -72,7 +74,7 @@ class RateLimiter:
             is_allowed, info = await self._check_limit(
                 endpoint_key,
                 endpoint_limit,
-                window=60  # 1 minute
+                window=60,  # 1 minute
             )
             if not is_allowed:
                 return False, info
@@ -82,7 +84,7 @@ class RateLimiter:
         is_allowed, burst_info = await self._check_limit(
             burst_key,
             burst_limit,
-            window=60  # 1 minute
+            window=60,  # 1 minute
         )
         if not is_allowed:
             return False, burst_info
@@ -92,7 +94,7 @@ class RateLimiter:
         is_allowed, hourly_info = await self._check_limit(
             hourly_key,
             hourly_limit,
-            window=3600  # 1 hour
+            window=3600,  # 1 hour
         )
         if not is_allowed:
             return False, hourly_info
@@ -100,12 +102,7 @@ class RateLimiter:
         # All checks passed
         return True, hourly_info
 
-    async def _check_limit(
-        self,
-        key: str,
-        limit: int,
-        window: int
-    ) -> tuple[bool, dict]:
+    async def _check_limit(self, key: str, limit: int, window: int) -> tuple[bool, dict]:
         """
         Check rate limit using sliding window
 
@@ -119,6 +116,19 @@ class RateLimiter:
         """
         current_time = time.time()
         window_start = current_time - window
+
+        if self._circuit_opened_at is not None:
+            elapsed = current_time - self._circuit_opened_at
+            if elapsed < self.recovery_seconds:
+                # Circuit OPEN: reject degraded instead of exposing the surface
+                return False, {
+                    "limit": limit,
+                    "remaining": 0,
+                    "reset": int(self._circuit_opened_at + self.recovery_seconds),
+                    "window": window,
+                    "degraded": True,
+                }
+            # HALF-OPEN: fall through and let the Redis attempt decide
 
         try:
             # Remove old entries
@@ -139,19 +149,47 @@ class RateLimiter:
                 # Set expiry
                 await self.redis.expire(key, window)
 
+            # Redis answered: close circuit if it was half-open (state change -> alert)
+            if self._circuit_opened_at is not None:
+                self._circuit_opened_at = None
+                self._consecutive_failures = 0
+                logger.info("Rate limiter circuit CLOSED: Redis recovered")
+            else:
+                self._consecutive_failures = 0
+
             # Prepare info
             info = {
                 "limit": limit,
                 "remaining": remaining,
                 "reset": int(current_time + window),
-                "window": window
+                "window": window,
             }
 
             return is_allowed, info
 
         except Exception as e:
             logger.error("Rate limit check failed", error=str(e), key=key)
-            # Fail open - allow request if Redis fails
+            self._consecutive_failures += 1
+            if (
+                self._consecutive_failures >= self.failure_threshold
+                and self._circuit_opened_at is None
+            ):
+                self._circuit_opened_at = current_time
+                logger.critical(
+                    "Rate limiter circuit OPEN: Redis failing repeatedly, "
+                    "requests will be rejected as degraded",
+                    failures=self._consecutive_failures,
+                    key=key,
+                )
+            if self._circuit_opened_at is not None:
+                return False, {
+                    "limit": limit,
+                    "remaining": 0,
+                    "reset": int(self._circuit_opened_at + self.recovery_seconds),
+                    "window": window,
+                    "degraded": True,
+                }
+            # Under threshold: legacy fail-open allow until circuit trips
             return True, {"limit": limit, "remaining": limit, "error": str(e)}
 
 
@@ -178,7 +216,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "/api/v1/health",
             "/docs",
             "/redoc",
-            "/openapi.json"
+            "/openapi.json",
         }
         self._skip_paths_norm = {p.rstrip("/") for p in self.skip_paths}
 
@@ -197,17 +235,26 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         # Check rate limit
         is_allowed, rate_info = await self.rate_limiter.is_allowed(
-            identifier=identifier,
-            plan=plan,
-            endpoint=request.url.path
+            identifier=identifier, plan=plan, endpoint=request.url.path
         )
 
         # Add rate limit headers
         headers = {
             "X-RateLimit-Limit": str(rate_info.get("limit", 0)),
             "X-RateLimit-Remaining": str(rate_info.get("remaining", 0)),
-            "X-RateLimit-Reset": str(rate_info.get("reset", 0))
+            "X-RateLimit-Reset": str(rate_info.get("reset", 0)),
         }
+
+        if not is_allowed and rate_info.get("degraded"):
+            # D-1 HIGH (REA-1): circuit open -> 503 degraded, NOT 429
+            logger.warning(
+                "Rate limiter degraded", identifier=identifier, endpoint=request.url.path
+            )
+            return JSONResponse(
+                status_code=503,
+                content={"detail": "Rate limiter degraded"},
+                headers={"Retry-After": str(rate_info.get("reset", 30))},
+            )
 
         if not is_allowed:
             # Rate limit exceeded
@@ -215,7 +262,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 "Rate limit exceeded",
                 identifier=identifier,
                 endpoint=request.url.path,
-                limit=rate_info.get("limit")
+                limit=rate_info.get("limit"),
             )
 
             return JSONResponse(
@@ -223,9 +270,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 content={
                     "detail": "Rate limit exceeded",
                     "limit": rate_info.get("limit"),
-                    "reset": rate_info.get("reset")
+                    "reset": rate_info.get("reset"),
                 },
-                headers=headers
+                headers=headers,
             )
 
         # Process request

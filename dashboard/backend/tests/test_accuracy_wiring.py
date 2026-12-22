@@ -51,6 +51,22 @@ def main_app_unmounted():
     mp = pytest.MonkeyPatch()
     mp.delenv("ACCURACY_TESTING_ENABLED", raising=False)
     mp.delenv("ACCURACY_SPLIT_SECRET", raising=False)
+    # D-1 HIGH (REA-1): rate limiting is now fail-closed; see test_qa_visual_wiring.py.
+    # D-1 HIGH (REA-1): rate limiting is now fail-closed; the real app needs a
+    # working Redis in tests or the circuit opens after 3 requests -> 503.
+    # fakeredis 2.36.2 breaks with this redis-py (metaclass conflict) -> stub.
+    from unittest.mock import AsyncMock
+
+    def _stub_redis():
+        r = AsyncMock()
+        r.zcard = AsyncMock(return_value=0)
+        r.zremrangebyscore = AsyncMock(return_value=0)
+        r.zadd = AsyncMock(return_value=1)
+        r.expire = AsyncMock(return_value=True)
+        return r
+
+    mp.setattr("services.cache_service.get_redis_client", _stub_redis)
+    mp.setattr("middleware.rate_limit.get_redis_client", _stub_redis)
     import main as dashboard_main
 
     app = importlib.reload(dashboard_main).app
@@ -63,6 +79,21 @@ def main_app_mounted():
     mp = pytest.MonkeyPatch()
     mp.setenv("ACCURACY_TESTING_ENABLED", "1")
     mp.setenv("ACCURACY_SPLIT_SECRET", "wiring-test-secret")
+    # D-1 HIGH (REA-1): rate limiting is now fail-closed; the real app needs a
+    # working Redis in tests or the circuit opens after 3 requests -> 503.
+    # fakeredis 2.36.2 breaks with this redis-py (metaclass conflict) -> stub.
+    from unittest.mock import AsyncMock
+
+    def _stub_redis():
+        r = AsyncMock()
+        r.zcard = AsyncMock(return_value=0)
+        r.zremrangebyscore = AsyncMock(return_value=0)
+        r.zadd = AsyncMock(return_value=1)
+        r.expire = AsyncMock(return_value=True)
+        return r
+
+    mp.setattr("services.cache_service.get_redis_client", _stub_redis)
+    mp.setattr("middleware.rate_limit.get_redis_client", _stub_redis)
     import main as dashboard_main
 
     app = importlib.reload(dashboard_main).app
