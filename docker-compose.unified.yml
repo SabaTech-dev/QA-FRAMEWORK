@@ -7,7 +7,10 @@ services:
   backend:
     build:
       context: ./dashboard/backend
-      dockerfile: Dockerfile
+      # Baked-image prod build (T-1, REA-1): code is COPIED into the image,
+      # no source bind mounts. Build via CI/deploy:
+      #   docker build -f dashboard/backend/Dockerfile.prod -t qa-backend dashboard/backend
+      dockerfile: Dockerfile.prod
     container_name: qa-framework-backend
     ports:
       - "127.0.0.1:8010:8000"
@@ -36,7 +39,7 @@ services:
     tmpfs:
       - /tmp
     volumes:
-      - ./dashboard/backend:/app:ro
+      # Logs only (rw) — source code lives inside the image (no host bind).
       - backend-logs:/app/logs
     networks:
       - qa-network
@@ -69,6 +72,9 @@ services:
     tmpfs:
       - /tmp
     volumes:
+      # NOTE (T-1): this :ro bind exists because frontend runs `npm run dev`
+      # (live-reload). Pre-existing tech debt, out of scope here — frontend
+      # needs its own card: baked image + vite build (no bind).
       - ./dashboard/frontend:/app:ro
       - /app/node_modules
     networks:
