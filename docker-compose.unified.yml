@@ -26,8 +26,17 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Hardening E-1 (REA-1): cap_drop, no-new-privileges, read_only, non-root user
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges
+    read_only: true
+    # Matches Dockerfile USER appuser (uid 1001)
+    user: "1001:1001"
+    tmpfs:
+      - /tmp
     volumes:
-      - ./dashboard/backend:/app
+      - ./dashboard/backend:/app:ro
       - backend-logs:/app/logs
     networks:
       - qa-network
@@ -50,8 +59,17 @@ services:
       - VITE_API_URL=http://localhost:8000
     depends_on:
       - backend
+    # Hardening E-1 (REA-1): cap_drop, no-new-privileges, read_only, non-root user
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges
+    read_only: true
+    # Matches Dockerfile USER appuser (uid 1001); node_modules anonymous volume stays rw
+    user: "1001:1001"
+    tmpfs:
+      - /tmp
     volumes:
-      - ./dashboard/frontend:/app
+      - ./dashboard/frontend:/app:ro
       - /app/node_modules
     networks:
       - qa-network
@@ -69,6 +87,10 @@ services:
       POSTGRES_PORT: 5432
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    # Hardening E-1 (REA-1): no-new-privileges only. read_only/user are NOT applied
+    # to official DB images: they break initdb and volume-permission chown.
+    security_opt:
+      - no-new-privileges
     networks:
       - qa-network
     healthcheck:
@@ -85,6 +107,9 @@ services:
     command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
     volumes:
       - redis-data:/data
+    # Hardening E-1 (REA-1): no-new-privileges only (same rationale as postgres)
+    security_opt:
+      - no-new-privileges
     networks:
       - qa-network
     healthcheck:
