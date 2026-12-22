@@ -6,11 +6,12 @@ services:
   # Backend API
   backend:
     build:
-      context: ./dashboard/backend
       # Baked-image prod build (T-1, REA-1): code is COPIED into the image,
-      # no source bind mounts. Build via CI/deploy:
-      #   docker build -f dashboard/backend/Dockerfile.prod -t qa-backend dashboard/backend
-      dockerfile: Dockerfile.prod
+      # no source bind mounts. Dockerfile.prod uses root-relative COPY paths,
+      # so the context must be the repo root. Build via CI/deploy:
+      #   docker build -f dashboard/backend/Dockerfile.prod -t qa-backend .
+      context: .
+      dockerfile: dashboard/backend/Dockerfile.prod
     container_name: qa-framework-backend
     ports:
       - "127.0.0.1:8010:8000"
@@ -34,8 +35,8 @@ services:
     security_opt:
       - no-new-privileges
     read_only: true
-    # Matches Dockerfile USER appuser (uid 1001)
-    user: "1001:1001"
+    # Matches Dockerfile USER appuser (uid 1000)
+    user: "1000:1000"
     tmpfs:
       - /tmp
     volumes:
@@ -43,6 +44,8 @@ services:
       - backend-logs:/app/logs
     networks:
       - qa-network
+    # Intentionally overrides the image HEALTHCHECK (same /health endpoint,
+    # python-urllib needs no extra binary). Paths are valid with baked code.
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
