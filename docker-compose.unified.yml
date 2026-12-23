@@ -6,8 +6,12 @@ services:
   # Backend API
   backend:
     build:
-      context: ./dashboard/backend
-      dockerfile: Dockerfile
+      # Baked-image prod build (T-1, REA-1): code is COPIED into the image,
+      # no source bind mounts. Dockerfile.prod uses root-relative COPY paths,
+      # so the context must be the repo root. Build via CI/deploy:
+      #   docker build -f dashboard/backend/Dockerfile.prod -t qa-backend .
+      context: .
+      dockerfile: dashboard/backend/Dockerfile.prod
     container_name: qa-framework-backend
     ports:
       - "127.0.0.1:8010:8000"
@@ -26,11 +30,22 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Hardening E-1 (REA-1): cap_drop, no-new-privileges, read_only, non-root user
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges
+    read_only: true
+    # Matches Dockerfile USER appuser (uid 1000)
+    user: "1000:1000"
+    tmpfs:
+      - /tmp
     volumes:
-      - ./dashboard/backend:/app
+      # Logs only (rw) — source code lives inside the image (no host bind).
       - backend-logs:/app/logs
     networks:
       - qa-network
+    # Intentionally overrides the image HEALTHCHECK (same /health endpoint,
+    # python-urllib needs no extra binary). Paths are valid with baked code.
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
@@ -50,8 +65,20 @@ services:
       - VITE_API_URL=http://localhost:8000
     depends_on:
       - backend
+    # Hardening E-1 (REA-1): cap_drop, no-new-privileges, read_only, non-root user
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges
+    read_only: true
+    # Matches Dockerfile USER appuser (uid 1001); node_modules anonymous volume stays rw
+    user: "1001:1001"
+    tmpfs:
+      - /tmp
     volumes:
-      - ./dashboard/frontend:/app
+      # NOTE (T-1): this :ro bind exists because frontend runs `npm run dev`
+      # (live-reload). Pre-existing tech debt, out of scope here — frontend
+      # needs its own card: baked image + vite build (no bind).
+      - ./dashboard/frontend:/app:ro
       - /app/node_modules
     networks:
       - qa-network
@@ -59,7 +86,7 @@ services:
 
   # PostgreSQL Database
   postgres:
-    image: postgres:15-alpine
+    image: postgres:15-alpine@sha256:2e7e6344f4d7374d441fadcf75f78025c797f3cc96938d7af60b733f10b43fe4
     container_name: qa-framework-db
     environment:
       POSTGRES_DB: qa_dashboard
@@ -69,6 +96,10 @@ services:
       POSTGRES_PORT: 5432
     volumes:
       - postgres-data:/var/lib/postgresql/data
+    # Hardening E-1 (REA-1): no-new-privileges only. read_only/user are NOT applied
+    # to official DB images: they break initdb and volume-permission chown.
+    security_opt:
+      - no-new-privileges
     networks:
       - qa-network
     healthcheck:
@@ -80,11 +111,14 @@ services:
 
   # Redis Cache
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     container_name: qa-framework-cache
     command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
     volumes:
       - redis-data:/data
+    # Hardening E-1 (REA-1): no-new-privileges only (same rationale as postgres)
+    security_opt:
+      - no-new-privileges
     networks:
       - qa-network
     healthcheck:
@@ -98,7 +132,8 @@ services:
 
   # Nuclei Scanner - Template-based vulnerability scanner
   nuclei-scanner:
-    image: projectdiscovery/nuclei:latest
+    # Digest pin: latest pulled 2026-12-22, docker inspect RepoDigests
+    image: projectdiscovery/nuclei:latest@sha256:582d5546902e67052097cb2d07296c642d50a1afc5e44623cb038845df9a32eb
     container_name: qa-framework-nuclei
     profiles:
       - scanners
@@ -108,7 +143,9 @@ services:
       - ./templates/vuln/custom:/custom-templates
       - ./reports/vuln:/output
     networks:
-      - qa-network
+      # T-3: scanners live on an internal, egress-less network isolated from
+      # qa-network (backend/postgres/redis). They cannot reach the data plane.
+      - scanners-internal
     command: ["--help"]
     restart: "no"
 
@@ -124,7 +161,8 @@ services:
     volumes:
       - ./reports/vuln:/output
     networks:
-      - qa-network
+      # T-3: same isolated scanner network as nuclei.
+      - scanners-internal
     command: ["--help"]
     restart: "no"
 
@@ -222,9 +260,20 @@ secrets:
     file: ./dashboard/monitoring/alertmanager/.secrets/telegram_token
 
 # Networks
+# Topology (T-3):
+#   qa-network          — bridge; backend, postgres, redis, prometheus, grafana, alertmanager.
+#   scanners-internal   — internal: true (no outbound egress, no host route); nuclei + wstg only.
+#     Scanners are fully isolated from the data plane. The compose entries run with
+#     ["--help"] (placeholders). When real scans against the app are needed, attach a
+#     dedicated bridge network to BOTH the scanner and the backend service only
+#     (never postgres/redis) — trade-off: that bridge is reachable by scanners by
+#     design, so it must not expose data services.
 networks:
   qa-network:
     driver: bridge
     ipam:
       config:
         - subnet: 172.25.0.0/16
+  scanners-internal:
+    driver: bridge
+    internal: true
