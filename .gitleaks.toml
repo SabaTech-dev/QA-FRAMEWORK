@@ -37,6 +37,24 @@
     '''\.env\.staging\.example$''',
   ]
 
+# Archived quick-start guide: literal YOUR_TOKEN placeholders in curl examples
+# (card ae09095b, 2026-12-27; verified by read -- 0 real-looking literals).
+# Path-scoped: any NEW secret committed to this file would still be flagged by
+# the generic rules if it does not match the YOUR_TOKEN placeholder pattern.
+[[allowlists]]
+  description = "Archived QUICK_START guide: YOUR_TOKEN curl placeholders"
+  paths = ['''^archive/QUICK_START\.md$''']
+  regexes = ['''Bearer YOUR_TOKEN''']
+
+# scripts/auto_setup.sh L149: Stripe auth via env var interpolation
+# `-u "$STRIPE_API_KEY:"` -- no secret in code (card ae09095b, 2026-12-27;
+# verified by read). Regex-scoped to this exact usage so any OTHER secret
+# literal in the file remains flagged.
+[[allowlists]]
+  description = "auto_setup.sh Stripe env-var auth (no literal secret)"
+  paths = ['''^scripts/auto_setup\.sh$''']
+  regexes = ['''-u "\$STRIPE_API_KEY:"''']
+
 # Docker Compose: ${VAR} / ${VAR:-default} interpolation -- values are injected
 # at runtime from the environment, never stored in the file.
 [[allowlists]]
