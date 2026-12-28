@@ -5,8 +5,11 @@
 # allure-pytest) stays out of the final image. requirements.txt remains the
 # full development manifest consumed by CI (`pip install -r` + pytest); keep
 # every runtime line of requirements.txt mirrored here and leave test-only
-# lines out. browser-use drives browsers via cdp-use (no playwright needed
-# at runtime).
+# lines out. browser-use 1.x drives a LOCAL chromium via browser-harness and
+# raw CDP (no playwright, and never the 1.0 default Browser Use Cloud browser:
+# decision card 942853b3 — no BROWSER_USE_API_KEY, no task egress, private
+# targets reachable). pydantic/python-dotenv pins are exact requirements of
+# browser-use==1.0.11.
 #
 # JWT note: PyJWT[crypto] replaces python-jose (CVE-2026-85394, no upstream
 # fix); PyJWT>=2.9 keeps HS256/RS256 signing and verification compatible.
@@ -17,7 +20,7 @@ uvicorn[standard]==0.52.4
 sqlalchemy==2.0.52
 asyncpg==0.31.0
 aiosqlite==0.22.1
-pydantic==2.13.5
+pydantic==2.14.3  # exact pin required by browser-use==1.0.11
 pydantic-settings==2.15.0
 alembic==1.19.1
 PyJWT[crypto]>=2.9  # replaces python-jose (CVE-2026-85394, no upstream fix)
@@ -31,7 +34,7 @@ celery==5.6.3
 flower==2.1.0
 httpx==0.28.1
 psycopg2-binary==2.9.12
-python-dotenv==1.2.2
+python-dotenv==1.2.4  # exact pin required by browser-use==1.0.11
 structlog==24.4.0
 stripe==15.6.1
 email-validator==2.3.0
@@ -40,4 +43,4 @@ prometheus-client==0.26.0
 pyotp==2.9.0
 qrcode[pil]==7.4.2
 aiohttp>=3.14.3
-browser-use==0.13.14
+browser-use==1.0.11  # 1.x engine (browser-harness==0.1.14 transitiva); local chromium browser

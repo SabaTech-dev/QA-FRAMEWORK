@@ -18,7 +18,7 @@
     "@emotion/styled": "^11.11.0",
     "@mui/icons-material": "^9.4.0",
     "@mui/material": "^9.4.0",
-    "axios": "^1.20.0",
+    "axios": "^1.23.0",
     "canvas-confetti": "^1.9.4",
     "chart.js": "^4.4.0",
     "date-fns": "^2.30.0",
@@ -28,8 +28,7 @@
     "react-hook-form": "^7.88.0",
     "react-hot-toast": "^2.6.1",
     "react-query": "^3.39.3",
-    "react-router": "^7.18.7",
-    "react-router-dom": "^7.18.7",
+    "react-router-dom": "^7.18.4",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
@@ -51,10 +50,12 @@
     "jsdom": "^29.0.0",
     "typescript": "^7.0.2",
     "typescript-eslint": "^8.70.0",
-    "vite": "^6.4.4",
+    "vite": "^6.4.6",
     "vitest": "^3.2.6"
   },
   "overrides": {
+    "cross-spawn": "7.1.2",
+    "glob": "14.0.6",
     "tinypool": "2.1.2",
     "undici": "7.30.1"
   },

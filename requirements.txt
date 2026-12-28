@@ -46,7 +46,7 @@ safety>=3.0.0
 # filelock>=4 support.
 # Transitive dep (safety/virtualenv chain) pinned to clear the medium wave
 # CVE-2026-112908..112939 (vulnerable range <= 4.2.0, patched 4.2.1)
-filelock==4.2.1
+filelock==4.3.0  # CVE-2026-144xxx wave (card dc3e0b5f); safety queda 3.2.3 (mismo tradeoff que 4.2.1)
 
 # Code Quality
 black>=26.10.1
