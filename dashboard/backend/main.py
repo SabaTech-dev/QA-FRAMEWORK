@@ -210,6 +210,8 @@ if os.getenv("ACCURACY_TESTING_ENABLED") == "1":
 # dependency. Access requires either a valid dashboard JWT (get_current_user)
 # or the long-lived Prometheus scrape bearer token set via METRICS_BEARER_TOKEN.
 # If METRICS_BEARER_TOKEN is unset, only dashboard JWTs authenticate.
+# NOTE(2026-12-23): re-aplicado — el merge del fix-batch CORS (base pre-metrics)
+# revertió este bloque silenciosamente; detectado en verificación del redeploy.
 _metrics_scrape_bearer = HTTPBearer(auto_error=False)
 
 

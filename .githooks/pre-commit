@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# =============================================================================
+# gitleaks pre-commit — STAGED-ONLY (card 32dc9b03, pick Joker 13-nov)
+# Doble capa con CI lint-secrets (.github/workflows/lint-secrets.yml).
+#
+# ACTIVACIÓN (default-deny hooks, card 3a53a897 — requiere gate Alfred):
+#   git config core.hooksPath .githooks
+#   chmod +x .githooks/pre-commit
+#
+# Latencia objetivo: 1-3s (escanea solo el diff STAGED, no el árbol).
+# Sin gitleaks instalado → avisa y PERMITE el commit (la capa CI es la
+# segunda barrera; no rompemos el workflow de quien no tenga el binario).
+# Exclusiones de FP: .gitleaks.toml + .gitleaksignore (baseline 13-nov).
+# =============================================================================
+set -uo pipefail
+
+GITLEAKS="$(command -v gitleaks || true)"
+if [ -z "$GITLEAKS" ] && [ -x /home/linuxbrew/.linuxbrew/bin/gitleaks ]; then
+  GITLEAKS=/home/linuxbrew/.linuxbrew/bin/gitleaks
+fi
+if [ -z "$GITLEAKS" ]; then
+  echo "⚠️  gitleaks no instalado — scan pre-commit OMITIDO (CI lint-secrets = segunda capa). Instalar: brew install gitleaks"
+  exit 0
+fi
+
+ROOT="$(git rev-parse --show-toplevel)"
+CONFIG_ARGS=()
+[ -f "$ROOT/.gitleaks.toml" ] && CONFIG_ARGS=(--config "$ROOT/.gitleaks.toml")
+
+echo "🔑 gitleaks pre-commit (staged-only)…"
+exec "$GITLEAKS" protect --staged --redact --verbose "${CONFIG_ARGS[@]}"

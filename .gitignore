@@ -77,3 +77,5 @@ site/
 
 # Vestigial npm lockfile (dashboard/ has no npm deps — real one lives in dashboard/frontend/)
 /dashboard/package-lock.json
+
+config/metrics-token
