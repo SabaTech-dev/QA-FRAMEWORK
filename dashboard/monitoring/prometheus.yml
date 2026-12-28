@@ -9,10 +9,17 @@ global:
 scrape_configs:
   # Backend API metrics
   - job_name: 'qa-framework-backend'
-    static_configs:
-      - targets: ['qa-framework-backend.railway.app:80']
     metrics_path: '/metrics'
-    scheme: https
+    scheme: http
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metrics-token
+    static_configs:
+      - targets: ['qa-framework-backend:8000']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'qa-framework-backend'
     
   # PostgreSQL metrics (via postgres_exporter)
   - job_name: 'postgresql'

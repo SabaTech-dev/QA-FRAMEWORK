@@ -19,6 +19,7 @@ services:
       # file (e.g. docker-compose.staging-overrides.yml, untracked, chmod 600).
       # docker compose fails fast when the variable is unset.
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY is required - set it via env or a local overrides file}
+      - METRICS_BEARER_TOKEN=${METRICS_BEARER_TOKEN:?METRICS_BEARER_TOKEN is required - set it via env or a local overrides file}
       - ENVIRONMENT=production
       - LOG_LEVEL=INFO
     depends_on:
@@ -139,6 +140,7 @@ services:
       - '--storage.tsdb.path=/prometheus'
     volumes:
       - ./dashboard/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./config/metrics-token:/etc/prometheus/metrics-token:ro
       - prometheus-data:/prometheus
     ports:
       - "127.0.0.1:9091:9090"
