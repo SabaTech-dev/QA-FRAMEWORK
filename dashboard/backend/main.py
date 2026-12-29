@@ -259,7 +259,7 @@ async def startup_event():
 
 @app.get("/")
 async def root():
-    return {"message": "QA-Framework Dashboard API", "version": "0.1.0"}
+    return {"message": "QA-Framework Dashboard API"}
 
 
 @app.get("/health")
