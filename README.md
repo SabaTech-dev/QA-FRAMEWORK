@@ -9,6 +9,12 @@
 
 Plataforma unificada de automatización de QA con arquitectura limpia, dashboard web moderno, y soporte multi-framework.
 
+> **Estado: BETA (dic-2026).** Endurecimiento activo: rate-limiter con fail-mode validado
+> (`open|closed`, gate fail-fast en CI y pre-deploy), alerta Prometheus `RateLimitBackendFailures`
+> para el modo BETA, migración JWT `python-jose` → `PyJWT>=2.9` (P0 CVE-2026-85394) y parches
+> Dependabot P0–P2 aplicados (vitest 3.2.6, vite 6.4.4, tinypool 2.1.2, undici 7.30.1).
+> Ver `CHANGELOG.md` para el detalle.
+
 ## 🚀 Características Principales
 
 ### Framework Core
@@ -27,7 +33,7 @@ Plataforma unificada de automatización de QA con arquitectura limpia, dashboard
 - **Integration Hub** (Jira, Zephyr, Azure DevOps, TestLink, HP ALM)
 
 ### Testing & Quality
-- **82.59% code coverage** en backend
+- **Coverage backend dashboard** siguiendo el badge Codecov (objetivo CI >80%); coverage del framework core (src/) visible en `coverage.json` local (~35% — deuda conocida)
 - **69 tests E2E** con Playwright
 - **Tests de performance** con Locust
 - **CI/CD automatizado** con GitHub Actions
