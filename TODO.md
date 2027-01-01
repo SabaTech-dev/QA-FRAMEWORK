@@ -1,21 +1,18 @@
 # TODO — Deuda técnica de dependencias
 
-> Generada por Alfred el 2026-10-15 tras la ola de fixes de dependabot alerts (mandato: solo fixes in-range, sin romper).
-> Lo siguiente son majors de toolchain dev — requieren migración con tests.
+> Actualizado 2027-01-01 (triaje card 0da962f1; estado original 2026-10-15). La mayoría de la deuda
+> de esta lista quedó resuelta en diciembre de 2026 (ver `CHANGELOG.md`, parches Dependabot P0–P2).
 
-## vitest 0.34.6 → ≥ 3.2.6 (critical, alerta #84)
-- Arrastra: @vitest/coverage-v8 (0.34.x) y @vitejs/plugin-react.
-- Acción: migrar config de vitest a 3.x+, actualizar plugins y validar suite completa.
+## Resueltas (dic-2026)
+- ✅ **vitest 0.34.6 → 3.2.6** (critical #84) + `@vitest/coverage-v8` 3.2.6.
+- ✅ **tinypool → 2.1.2** (critical #180/#181) vía lockfile overrides.
+- ✅ **vite 5.4.21 → 6.4.4** (high #93 / medium #94 / #40).
+- ✅ **python-jose → PyJWT** (P0 CVE-2026-85394); alerts pip de jose/nltk/starlette/ecdsa cerradas.
+- ✅ **pytest 9**: requirements en 9.x (core `9.0.3`, dashboard `9.1.1`, dev pin `9.2.0`) — deuda de migración a majors de pytest cerrada.
 
-## tinypool → ≥ 2.1.2 (critical, alertas #180/#181)
-- Transitivo de vitest 0.34 — se resuelve con la migración anterior.
-
-## vite → versión con fix (high #93 / medium #94 / #40)
-- Ranges `<= 6.4.2` / `<= 6.4.1` — sin fix completo publicado para 5.x/6.x a la fecha.
-- Acción: monitorear y subir cuando haya release parcheada (probablemente 7.x major con vitest).
-
-## esbuild ≤ 0.24.2 (medium, alerta #34)
-- Sin fix publicado; alerta dev/build-only.
+## Pendientes (watch)
+- **esbuild ≤ 0.24.2** (medium, alerta #34): sin fix publicado; dev/build-only. Subir junto a la próxima major de vite si aplica.
+- **undici**: parcheado a 7.30.1; vigilar nuevas advisories (quedaron 1 medium abierta al patched).
 
 ## Nota
-Las alerts pip de python-jose/nltk/starlette/ecdsa ya no existen en requirements.txt de main — dependabot las cerrará al re-scan. dotenv/brace-expansion/source-map-js quedaron parcheados en PR #284 (merged).
+dotenv/brace-expansion/source-map-js quedaron parcheados en PR #284 (merged). Las alerts pip de python-jose/nltk/starlette/ecdsa ya no existen en requirements.txt de main.
