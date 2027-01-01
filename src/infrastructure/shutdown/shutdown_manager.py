@@ -426,11 +426,30 @@ class ShutdownManager:
         self._progress.phase = ShutdownPhase.FLUSHING_BUFFERS
         logger.info("Phase: Flushing buffers")
 
-        # TODO: Implement buffer flushing if needed
-        # This could include:
-        # - Flushing log buffers
-        # - Flushing metric buffers
-        # - Flushing any queued messages
+        flushed_count = 0
+        for resource_name in self._resources_by_priority:
+            resource_info = self._resources[resource_name]
+            instance = resource_info.instance
+
+            flush_method = getattr(instance, "flush", None)
+            if not flush_method:
+                continue
+
+            try:
+                result = flush_method()
+                if asyncio.iscoroutine(result):
+                    await asyncio.wait_for(result, timeout=self.config.resource_close_timeout)
+                flushed_count += 1
+            except TimeoutError:
+                error_msg = f"Flush timeout: name={resource_name}, timeout={self.config.resource_close_timeout}"
+                self._progress.errors.append(error_msg)
+                logger.error(error_msg)
+            except Exception as e:
+                error_msg = f"Failed to flush {resource_name}: {e!s}"
+                self._progress.errors.append(error_msg)
+                logger.error(f"Failed to flush resource: name={resource_name}, error={e!s}")
+
+        logger.info(f"Buffers flushed: count={flushed_count}")
 
     async def _force_close_all(self) -> None:
         """Force close all connections and resources"""

@@ -718,3 +718,58 @@ class TestEdgeCases:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+# Phase 4: Buffer Flush Tests
+
+
+class TestPhaseFlushBuffers:
+    """Tests for _phase_flush_buffers"""
+
+    @pytest.mark.asyncio
+    async def test_flush_calls_flush_method_on_registered_resources(self, shutdown_manager):
+        buf1, buf2 = Mock(), Mock()
+        buf1.flush = Mock()
+        buf2.flush = Mock()
+        shutdown_manager.register_resource("log-buffer", ResourceType.CUSTOM, buf1)
+        shutdown_manager.register_resource("metric-buffer", ResourceType.CUSTOM, buf2)
+
+        await shutdown_manager._phase_flush_buffers()
+
+        buf1.flush.assert_called_once()
+        buf2.flush.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_flush_awaits_async_flush(self, shutdown_manager):
+        buf = Mock()
+        buf.flush = AsyncMock()
+        shutdown_manager.register_resource("async-buffer", ResourceType.CUSTOM, buf)
+
+        await shutdown_manager._phase_flush_buffers()
+
+        buf.flush.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_flush_skips_resources_without_flush(self, shutdown_manager):
+        resource = Mock(spec=["close"])
+        shutdown_manager.register_resource("no-flush", ResourceType.DATABASE, resource)
+
+        await shutdown_manager._phase_flush_buffers()  # must not raise
+
+    @pytest.mark.asyncio
+    async def test_flush_records_error_and_continues(self, shutdown_manager):
+        bad, good = Mock(), Mock()
+        bad.flush = Mock(side_effect=RuntimeError("boom"))
+        good.flush = Mock()
+        shutdown_manager.register_resource("bad", ResourceType.CUSTOM, bad)
+        shutdown_manager.register_resource("good", ResourceType.CUSTOM, good)
+
+        await shutdown_manager._phase_flush_buffers()
+
+        good.flush.assert_called_once()
+        assert any("bad" in e for e in shutdown_manager._progress.errors)
+
+    @pytest.mark.asyncio
+    async def test_flush_noop_without_resources(self, shutdown_manager):
+        await shutdown_manager._phase_flush_buffers()
+        assert shutdown_manager._progress.phase == ShutdownPhase.FLUSHING_BUFFERS
